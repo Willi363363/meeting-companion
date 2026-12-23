@@ -1,0 +1,24 @@
+# Installation de zéro sur Ubuntu et Arch vierges, comme un nouvel utilisateur.
+# Lourd (compilation de l'appli de zéro) : seulement quand l'installation change, chaque
+# lundi, ou à la demande (onglet Actions → Run workflow).
+name: Installation
+on:
+  push:
+    branches: [main]
+    paths: ["scripts/**", "rust/Cargo.toml", "rust/Cargo.lock", ".github/workflows/install.yml"]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:24.04", "archlinux:latest"]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Installation dans ${{ matrix.image }}
+        run: docker run --rm -v "$PWD":/src:ro "${{ matrix.image }}" bash /src/scripts/ci/test-install.sh

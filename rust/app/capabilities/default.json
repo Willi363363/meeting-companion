@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "La page de l'appli (protocole app://) : commandes du moteur, canal d'événements et taille du texte (zoom)",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["app://localhost/*", "http://app.localhost/*"]
+  },
+  "permissions": ["core:default", "core:webview:allow-set-webview-zoom"]
+}

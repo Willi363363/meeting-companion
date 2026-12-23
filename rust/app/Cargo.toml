@@ -1,0 +1,32 @@
+[package]
+name = "meeting-companion"
+description = "Meeting Companion : transcription de réunions avec l'IA, et caméra"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "meeting-companion"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.7", features = [] }
+
+[dependencies]
+mc-core = { path = "../crates/mc-core" }
+tauri = { version = "2.12", features = [] }
+serde.workspace = true
+serde_json.workspace = true
+tauri-plugin-dialog = "2.8"
+tauri-plugin-opener = "2.7"
+tauri-plugin-single-instance = "2.5"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+tauri-plugin-clipboard-manager = "2.5"

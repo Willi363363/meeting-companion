@@ -1,0 +1,16 @@
+[package]
+name = "mc-whisper"
+description = "Meeting Companion : Whisper (whisper.cpp) dans un processus à part"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+whisper-rs = { version = "0.16", features = ["raw-api"] }   # raw-api : liste des cartes graphiques
+
+[features]
+# Version « carte graphique » (Vulkan : NVIDIA, AMD, Intel ; Linux et Windows). Construite à
+# part (mc-whisper-gpu) : sans carte compatible, l'appli garde la version processeur.
+vulkan = ["whisper-rs/vulkan"]

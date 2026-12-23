@@ -1,0 +1,72 @@
+# Copie ce fichier dans ~/.config/meeting-companion/config.toml et garde seulement ce que tu changes.
+# Valeurs de départ : ce que tu choisis dans Réglages est retenu par la fenêtre et passe
+# devant. Chaque réglage existe aussi en variable d'environnement :
+# MEETING_COMPANION_<SECTION>_<CLÉ>, par ex. MEETING_COMPANION_STT_MODEL=small.
+
+meetings_dir = "~/Reunions"
+
+[audio]
+capture = "auto"          # auto (parec, sinon ffmpeg) | parec | ffmpeg
+speaker = ""              # sortie à écouter ("" = auto ; choix dans Réglages › Son)
+mic = ""                  # micro ("" = auto)
+mic_enabled = true
+save_audio = true         # audio-eux.ogg / audio-moi.ogg (~11 Mo/heure chacun)
+echo_guard_s = 0.4        # sur haut-parleurs : ignore le micro pendant que les autres parlent
+                          # (coupé automatiquement quand un casque est détecté)
+follow_devices = true     # suit un changement de sortie ou de micro en cours d'appel
+
+[vad]
+engine = "auto"           # auto, silero (ignore musique et bruit) | energy
+silence_end_s = 0.5       # silence qui termine une phrase : + court = + réactif, phrases + hachées
+max_segment_s = 8.5       # coupe les monologues pour afficher au fil de l'eau
+threshold_ratio = 3.0     # sensibilité : + grand = ignore plus de bruit de fond
+
+[stt]
+backend = "auto"          # auto (Parakeet s'il est téléchargé, sinon Whisper) | parakeet | whisper_cpp (Whisper seul)
+language = "fr"           # fr | en | auto (réunion mixte) ; Whisper seulement : Parakeet reconnaît la langue seul
+model = "parakeet"        # parakeet (rapide et juste, ~640 Mo) | Whisper : tiny | base | small | medium | large-v3-turbo
+# Repli si Parakeet manque ou ne démarre pas : Whisper small, qui sert aussi de filet (phrases
+# vides ou hors français). Voir docs/REUNIONS.md § Moteur de transcription
+device = "auto"           # calcul de Whisper : auto (carte graphique dédiée, sur secteur) | gpu | cpu
+# threads = 6             # défaut : cœurs physiques, plafonné à 6 (Whisper et Parakeet)
+vocabulary = ""           # mots à bien écrire : "Nextcloud, RGPD, Kubernetes" (Whisper et son filet ; ignoré par Parakeet)
+
+[llm]
+backend = "auto"          # auto (LiteLLM, sinon tes clés gratuites, sinon Ollama) | litellm | free | ollama | claude | none
+free_model = "auto"       # tes clés : auto (bascule) | gemini-lite | gemini | openrouter | groq
+litellm_url = "http://127.0.0.1:4000/v1"
+litellm_model = "auto"    # auto = bascule de modèle gratuit quand un quota est atteint
+litellm_key_file = "~/.config/litellm/master-key"
+ollama_model = "qwen2.5:3b"
+ollama_threads = 4
+claude_model = "claude-opus-5-5"   # payant, seulement avec backend = "claude"
+
+[live]
+name = ""                 # ton prénom
+subject = ""              # sujet de la réunion
+confidential = false      # IA locale (Ollama) uniquement : rien ne part en ligne
+voices = false            # retranscription : sépare les voix des autres (expérimental)
+voices_live = false       # … et dès le direct : « Eux 1 », « Eux 2 »… (expérimental)
+voices_threshold = 0.6    # plus bas = plus de voix distinguées
+voices_remember = false   # reconnaître les voix nommées d'une réunion à l'autre (biométrique, local)
+rolling_summary_min = 5   # résumé glissant pendant la réunion (0 = jamais ; jamais avec Ollama)
+auto_answer = false       # suggestion de réponse quand les autres posent une question
+max_answer_tokens = 400
+previews = true           # texte provisoire pendant les longs monologues (quand le moteur est libre)
+
+[camera]
+# Boucle vidéo diffusée comme webcam (Caméra ; meeting-companion away / back).
+data_dir = "~/.local/share/meeting-companion/camera"   # enregistrements et boucles
+video_nr = 42             # caméra virtuelle : /dev/video42
+card_label = "Integrated Camera"        # nom affiché dans Teams, Zoom, Meet…
+height = 720              # hauteur de la boucle (la largeur suit le ratio)
+fps = 30
+crf = 18                  # qualité x264 : 18 = très bonne, 23 = fichier plus léger
+chunk = 5                 # durée des morceaux inversés (s) : plus petit = moins de RAM
+webcam = "/dev/video0"    # webcam réelle (enregistrement « webcam »)
+webcam_size = "1280x720"
+screen_backend = ""       # "" = selon la session | x11 | wlroots | portal (GNOME, KDE…)
+tile = 0                  # vignette prise sans demander (1 = la plus grande ; 0 = demander)
+min_clean_s = 20.0        # passage propre le plus court accepté (s)
+loop_s = 20.0             # passage repris dans la boucle : le plus stable de cette durée (boucle : 2 × loop_s)
+fade_s = 0.0              # « Je m'absente » : 0 = coupure nette (conseillé), sinon fondu en secondes

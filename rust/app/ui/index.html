@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Meeting Companion</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<link rel="preload" href="/static/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/style.css">
+<script>
+  // Thème et barre latérale posés avant l'affichage : pas de flash au lancement.
+  try {
+    const t = localStorage.getItem("theme");
+    if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+    if (localStorage.getItem("sidebar") === "hidden") document.documentElement.dataset.sidebar = "hidden";
+  } catch (e) {}
+</script>
+</head>
+<body>
+<!-- Icônes au trait (façon SF Symbols), réutilisées par <svg><use href="#i-…"/></svg>. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="3"/><path d="m16 11 5-3v8l-5-3"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M10.3 3.2h3.4l.5 2.4 1.9 1.1 2.3-.8 1.7 2.9-1.8 1.6v2.2l1.8 1.6-1.7 2.9-2.3-.8-1.9 1.1-.5 2.4h-3.4l-.5-2.4-1.9-1.1-2.3.8-1.7-2.9 1.8-1.6v-2.2L4 8.8l1.7-2.9 2.3.8 1.9-1.1z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9.5 4.5v15"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/></symbol>
+  <symbol id="i-away" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5V21"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.5M8 7.5l4-4 4 4M6.5 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></symbol>
+  <symbol id="i-todo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M17 7 7 17M7 7l10 10"/></symbol>
+  <symbol id="i-xcircle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 4.4 2.6 17.8A2 2 0 0 0 4.3 21h15.4a2 2 0 0 0 1.7-3.2L13.7 4.4a2 2 0 0 0-3.4 0zM12 9.5v4M12 17h.01"/></symbol>
+  <symbol id="i-bubble" viewBox="0 0 24 24"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5V16.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.5 4h3l1.5 4-2 1.5a10 10 0 0 0 5.5 5.5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4.5 6a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M4 21c1.2-4.5 4.4-6.5 8-6.5s6.8 2 8 6.5"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2 2"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6M12 17h.01"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.5l1.7 4.6 4.6 1.7-4.6 1.7L12 16.1l-1.7-4.6-4.6-1.7 4.6-1.7zM18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3.5V15M7.5 10.5 12 15l4.5-4.5M5 20.5h14"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4.5 19.5h15M7.5 16v-5M12 16V6.5M16.5 16v-3"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9L20 8.5M20 3.5v5h-5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3.5H6A1.5 1.5 0 0 0 4.5 5v14A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5V9zM14 3.5V9h5.5M8 13h8M8 16.5h5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 20.5H6a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 6 3.5h12A1.5 1.5 0 0 1 19.5 5v9.5zM14 20.5V15a.5.5 0 0 1 .5-.5h5M8 8h8M8 11.5h5"/></symbol>
+</svg>
+
+<a class="skip" href="#content">Aller au contenu</a>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Réunions">
+    <form class="side-search" id="search-form" role="search">
+      <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="search-input" type="search" placeholder="Rechercher" aria-label="Chercher dans toutes tes réunions (Alt+H)" autocomplete="off">
+    </form>
+    <div class="side-nav">
+      <button class="row new" id="nav-new"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Nouvelle réunion</button>
+      <button class="row" id="btn-weekly"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Rapport de la semaine</button>
+    </div>
+    <nav class="side-list" aria-label="Mes réunions">
+      <button class="item live" id="side-live" hidden>
+        <span class="t"><span class="dot" aria-hidden="true"></span><span id="side-live-title">Réunion</span></span>
+        <span class="s" id="side-live-sub">En cours</span>
+      </button>
+      <div id="meetings"></div>
+    </nav>
+    <div class="side-foot">
+      <button class="row" id="nav-documents" data-view="documents"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>Documents</button>
+      <button class="row" id="nav-camera" data-view="camera"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Caméra<span class="badge" id="cam-badge" hidden></span></button>
+      <button class="row" id="nav-settings" data-view="settings"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>Réglages</button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <main class="content" id="content" tabindex="-1">
+    <!-- Nouvelle réunion -->
+    <section id="start-view" class="view" aria-labelledby="start-title">
+      <header class="toolbar">
+        <button class="tb-icon side-toggle" aria-label="Afficher ou masquer la liste des réunions"><svg class="ic" aria-hidden="true"><use href="#i-sidebar"/></svg></button>
+        <div class="title"><h1 id="start-title">Nouvelle réunion</h1><p>Lance ton appel dans Teams, Zoom ou Meet, puis démarre ici.</p></div>
+      </header>
+      <div class="page"><div class="col">
+        <div class="callout warn" id="ai-banner" role="status" hidden>
+          <span class="callout-ic"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg></span>
+          <span class="callout-text"><b>Aucune IA configurée</b><span>La transcription marche, mais pas les questions ni la synthèse.</span></span>
+          <button class="btn" data-goto="ia">Ajouter une clé gratuite</button>
+        </div>
+        <div class="callout" id="callbar" role="status" hidden>
+          <span class="callout-ic"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></span>
+          <span class="callout-text"><b id="call-text">Appel détecté</b><span>Préviens les autres participants avant de transcrire.</span></span>
+          <button class="btn plain" id="call-ignore">Ignorer</button>
+          <button class="btn primary" id="call-start">Transcrire cet appel</button>
+        </div>
+
+        <h2 class="gtitle" id="prep-title">La réunion</h2>
+        <div class="grouped" role="group" aria-labelledby="prep-title">
+          <label class="r"><span class="k">Titre</span>
+            <input class="field" name="title" form="settings-form" placeholder="Point projet" autocomplete="off"></label>
+          <label class="r"><span class="k">Sujet<small>L'IA comprend mieux</small></span>
+            <input class="field" name="subject" form="settings-form" placeholder="De quoi va-t-on parler ?" autocomplete="off"></label>
+          <label class="r"><span class="k">Langue</span>
+            <select class="popup" name="language" form="settings-form">
+              <option value="fr">Français</option><option value="en">Anglais</option>
+              <option value="auto">Automatique (appel mixte)</option></select></label>
+          <label class="r"><span class="k">Mots à bien écrire<small>Noms propres et jargon (modèles Whisper seulement)</small></span>
+            <input class="field" name="vocabulary" form="settings-form" placeholder="Noms de projets, sigles…" autocomplete="off"></label>
+          <label class="r" id="confidential-row"><span class="k">Réunion confidentielle<small>L'IA reste sur ta machine : rien ne part en ligne, maintenant et plus tard</small></span>
+            <input class="switch" type="checkbox" role="switch" name="confidential" form="settings-form"></label>
+          <details class="r more">
+            <summary><span class="k">Plus d'options<small>Profil, documents donnés à l'IA</small></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="more-body">
+              <div class="inline">
+                <label class="grow">Profil<select class="popup" id="profile" title="Sujet, mots à bien écrire et documents enregistrés sous un nom"></select></label>
+                <button class="btn" id="btn-profile-save">Enregistrer…</button>
+                <button class="btn plain" id="btn-profile-delete">Supprimer</button>
+              </div>
+              <label>Documents de préparation (donnés à l'IA)<textarea class="field" name="notes" form="settings-form" rows="4" placeholder="Ordre du jour, notes…"></textarea></label>
+            </div>
+          </details>
+        </div>
+
+        <h2 class="gtitle" id="ready-title">Avant de démarrer</h2>
+        <ul class="grouped" aria-labelledby="ready-title">
+          <li class="r" id="chk-mic"><span class="chk" aria-hidden="true"></span><span class="k">Ton micro<small></small></span><button class="btn" id="btn-soundtest">Tester le son (3 s)</button></li>
+          <li class="r" id="chk-spk"><span class="chk" aria-hidden="true"></span><span class="k">Le son de l'appel<small></small></span></li>
+          <li class="r" id="chk-stt"><span class="chk" aria-hidden="true"></span><span class="k">Transcription<small></small></span></li>
+          <li class="r" id="chk-ai"><span class="chk" aria-hidden="true"></span><span class="k">IA<small></small></span><button class="btn link" data-goto="ia" id="chk-ai-link">Changer</button></li>
+        </ul>
+        <p class="footnote" id="soundtest-hint" hidden>Pendant le test : parle, et lance une vidéo pour le son de l'appel. Rien n'est enregistré.</p>
+
+        <div class="start-row">
+          <button class="btn primary big" id="btn-start"><span class="rec-dot" aria-hidden="true"></span>Démarrer la transcription</button>
+          <p>Pense à prévenir les autres participants.</p>
+        </div>
+
+        <h2 class="gtitle" id="import-title">Déjà enregistré ailleurs ?</h2>
+        <div class="grouped" role="group" aria-labelledby="import-title">
+          <div class="r"><span class="k">Importer un enregistrement<small>Téléphone, Zoom… : transcrit, voix séparées, puis synthèse. Tu peux aussi le glisser dans la fenêtre.</small></span>
+            <button class="btn" id="btn-import"><svg class="ic" aria-hidden="true"><use href="#i-import"/></svg>Importer…</button></div>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- Réunion en cours (et juste après) -->
+    <section id="live-view" class="view live" hidden aria-labelledby="live-title">
+      <header class="toolbar">
+        <button class="tb-icon side-toggle" aria-label="Afficher ou masquer la liste des réunions"><svg class="ic" aria-hidden="true"><use href="#i-sidebar"/></svg></button>
+        <div class="title">
+          <h1><span id="live-title">Réunion</span><span class="lock-badge" id="confidential-badge" hidden><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Confidentielle</span></h1>
+          <p id="live-meta"></p>
+        </div>
+        <div class="tb-actions">
+          <button class="capsule cam-toggle" id="cam-toggle" hidden title="Caméra : passer sur ta boucle ou revenir en direct (Alt+A)"><svg class="ic" aria-hidden="true"><use href="#i-away"/></svg><span>Je m'absente</span></button>
+          <div class="capsule rec-capsule recording" id="status" role="group" aria-label="Enregistrement">
+            <span class="chrono"><span class="dot" aria-hidden="true"></span><span class="state" id="status-label">Enregistrement</span><span class="time" id="timer" role="timer" aria-label="Durée">00:00:00</span></span>
+            <button id="btn-pause" title="Pause (Alt+P)"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg><span>Pause</span></button>
+            <button id="btn-resume" hidden title="Reprendre (Alt+P)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>Reprendre</span></button>
+            <button id="btn-stop" class="stop"><svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg><span>Arrêter</span></button>
+          </div>
+          <button class="btn primary" id="btn-new" hidden><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Nouvelle réunion</button>
+        </div>
+      </header>
+      <div class="live-switch segmented" role="tablist" aria-label="Partie affichée">
+        <button role="tab" id="pane-tr" aria-selected="true" aria-controls="stage">Transcription</button>
+        <button role="tab" id="pane-ia" aria-selected="false" aria-controls="assistant">Assistant</button>
+      </div>
+      <div class="live-body" data-pane="tr">
+        <section class="stage" id="stage" aria-labelledby="tr-title">
+          <h2 class="sr-only" id="tr-title">Transcription</h2>
+          <div class="transcript" id="transcript" role="log" aria-labelledby="tr-title" tabindex="0"></div>
+          <button class="jump" id="jump" hidden><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>Revenir au direct</button>
+          <form class="note-bar" id="note-form">
+            <svg class="ic" aria-hidden="true"><use href="#i-note"/></svg>
+            <input id="note-input" aria-label="Ajouter une note (Alt+N)" placeholder="Ajouter une note (Alt+N)" autocomplete="off">
+            <button class="btn plain" type="submit">Noter</button>
+            <span class="latency" id="latency"></span>
+          </form>
+        </section>
+        <aside class="assistant" id="assistant" aria-labelledby="ia-title">
+          <header class="assist-head">
+            <h2 id="ia-title">Assistant</h2>
+            <label class="mini-select" title="IA des réponses et de la synthèse ; change à la question suivante"><span>IA</span><select id="llm-live"></select></label>
+          </header>
+          <div class="assist-tools">
+            <button class="chip" id="btn-point" title="Résumé de la réunion jusqu'ici (Alt+F)"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg>Faire le point</button>
+            <label class="mini-switch" title="Propose une réponse quand les autres te posent une question"><input class="switch small" type="checkbox" role="switch" id="auto">Suggestions</label>
+          </div>
+          <details class="rolling" id="rolling" open hidden>
+            <summary id="rolling-title">Résumé en cours</summary>
+            <div class="md" id="rolling-body"></div>
+          </details>
+          <div class="thread" id="chat" tabindex="0" aria-label="Réponses de l'IA"></div>
+          <form class="composer" id="ask-form">
+            <input id="ask-input" aria-label="Ta question à l'IA (Alt+Q)" placeholder="Demande à l'IA… (Alt+Q)" autocomplete="off">
+            <button type="button" class="round" id="btn-voice" aria-label="Poser la question à la voix (Alt+V)" title="Poser la question à la voix (Alt+V) ; coupe ton micro dans la visio"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></button>
+            <button type="submit" class="round send" aria-label="Envoyer la question"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></button>
+          </form>
+          <p class="hint">Rien n'est envoyé aux autres participants.</p>
+        </aside>
+      </div>
+      <div class="sr-only" id="ai-status" role="status"></div>
+    </section>
+
+    <!-- Réunion passée, recherche, réponse sur l'historique -->
+    <section id="history-view" class="view doc-view" hidden aria-labelledby="meeting-title">
+      <header class="toolbar">
+        <button class="tb-icon side-toggle" aria-label="Afficher ou masquer la liste des réunions"><svg class="ic" aria-hidden="true"><use href="#i-sidebar"/></svg></button>
+        <div class="title"><h1 id="meeting-title">Mes réunions</h1><p id="meeting-sub"></p></div>
+        <div class="tb-center">
+          <div class="segmented" id="tabs" role="tablist" aria-label="Contenu de la réunion">
+            <button role="tab" data-tab="synthese" aria-controls="meeting-body">Synthèse</button>
+            <button role="tab" data-tab="transcript" aria-controls="meeting-body">Transcription</button>
+            <button role="tab" data-tab="qa" aria-controls="meeting-body">Questions</button>
+          </div>
+        </div>
+        <div class="tb-actions" id="export">
+          <div class="menu-wrap">
+            <button class="capsule" id="btn-export" aria-haspopup="menu" aria-expanded="false" aria-controls="export-menu"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span>Partager</span></button>
+            <div class="menu" id="export-menu" role="menu" hidden>
+              <button role="menuitem" id="btn-copy">Copier</button>
+              <button role="menuitem" id="btn-download">Enregistrer en Markdown…</button>
+              <button role="menuitem" id="btn-print">Imprimer ou PDF…</button>
+              <button role="menuitem" id="btn-mail">Envoyer par mail</button>
+              <hr>
+              <button role="menuitem" id="btn-tasks">Actions en liste à cocher…</button>
+              <button role="menuitem" id="btn-ics">Échéances dans l'agenda (.ics)…</button>
+              <hr>
+              <button role="menuitem" id="btn-share">Partager avec l'équipe</button>
+            </div>
+          </div>
+          <div class="menu-wrap">
+            <button class="capsule round" id="btn-more" aria-label="Autres actions" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+            <div class="menu" id="more-menu" role="menu" hidden>
+              <button role="menuitem" id="menu-recap">Refaire la synthèse</button>
+              <button role="menuitem" id="menu-hq">Retranscrire en haute qualité</button>
+              <hr>
+              <button role="menuitem" class="danger" id="btn-delete">Supprimer la réunion…</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <div class="doc" id="doc">
+        <div class="inner">
+          <div id="meeting-body" role="tabpanel" aria-labelledby="meeting-title"></div>
+          <footer class="doc-foot" id="detail-foot" hidden>
+            <span id="meeting-info"></span>
+            <span class="doc-foot-actions">
+              <button class="btn link" id="btn-hq">Retranscrire en haute qualité</button>
+              <button class="btn link" id="btn-recap">Refaire la synthèse</button>
+            </span>
+          </footer>
+        </div>
+      </div>
+    </section>
+
+    <!-- Caméra -->
+    <section id="camera-view" class="view" hidden aria-labelledby="camera-title">
+      <header class="toolbar">
+        <button class="tb-icon side-toggle" aria-label="Afficher ou masquer la liste des réunions"><svg class="ic" aria-hidden="true"><use href="#i-sidebar"/></svg></button>
+        <div class="title"><h1 id="camera-title">Caméra</h1><p>Dans l'appli de visio, choisis la caméra « <span id="cam-label">Integrated Camera</span> »</p></div>
+        <div class="tb-actions">
+          <button class="capsule cam-toggle" hidden title="Caméra : passer sur ta boucle ou revenir en direct (Alt+A)"><svg class="ic" aria-hidden="true"><use href="#i-away"/></svg><span>Je m'absente</span></button>
+        </div>
+      </header>
+      <div class="page"><div class="col wide">
+        <div class="callout error" id="cam-doctor" role="alert" hidden></div>
+        <div class="grouped" id="cam-status">
+          <label class="r"><svg class="ic lead accent" aria-hidden="true"><use href="#i-video"/></svg>
+            <span class="k"><span id="cam-status-text">Ma caméra</span><small id="cam-status-sub"></small></span>
+            <span class="badge" id="cam-state" hidden></span>
+            <input class="switch" type="checkbox" role="switch" id="cam-on" aria-describedby="cam-status-sub"></label>
+          <label class="r" id="cam-absence-row"><svg class="ic lead" aria-hidden="true"><use href="#i-away"/></svg>
+            <span class="k">Pendant mes absences<small>La boucle montrée quand tu t'absentes</small></span>
+            <select class="popup" id="cam-absence"></select></label>
+          <div class="r" id="cam-unload-row" hidden><span class="k">Caméra virtuelle<small>Elle reste disponible pour la visio tant que tu ne la retires pas</small></span>
+            <button class="btn plain" id="cam-unload" title="Supprime la caméra virtuelle (mot de passe administrateur)">Retirer la caméra</button></div>
+        </div>
+
+        <div class="gtitle-row">
+          <h2 class="gtitle" id="cam-lib-title">Mes boucles</h2>
+          <button class="tb-icon" id="cam-refresh" aria-label="Actualiser" title="Actualiser"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+        </div>
+        <div class="loops" id="cam-loops" aria-labelledby="cam-lib-title"></div>
+
+        <section id="cam-recordings-section" aria-labelledby="cam-rec-title" hidden>
+          <h2 class="gtitle" id="cam-rec-title">Mes enregistrements</h2>
+          <p class="gnote">Les vidéos filmées en entier. Une boucle n'en garde que le passage le plus calme.</p>
+          <div class="loops" id="cam-recordings"></div>
+        </section>
+
+        <h2 class="gtitle" id="cam-new-title">Créer une boucle</h2>
+        <div class="callout error" id="cam-job-error" role="alert" hidden></div>
+        <form id="cam-form" class="grouped" aria-labelledby="cam-new-title">
+          <div class="r"><span class="k" id="cam-source-label">Filmer<small id="cam-source-hint">Ta vignette en grand dans la visio ; ne bouge plus la fenêtre</small></span>
+            <span class="segmented" role="radiogroup" aria-labelledby="cam-source-label">
+              <label><input type="radio" name="source" value="screen" checked><span>Ma vignette de visio</span></label>
+              <label><input type="radio" name="source" value="cam"><span>Ma webcam</span></label>
+            </span></div>
+          <label class="r"><span class="k">Durée<small>L'appli garde le plus long passage sans geste brusque</small></span>
+            <select class="popup" id="cam-seconds" name="seconds"></select></label>
+          <label class="r" id="cam-region-row"><span class="k">Choisir une zone de l'écran<small>Sinon, l'écran entier</small></span>
+            <input class="switch" type="checkbox" role="switch" name="region"></label>
+          <div class="r tips-row">
+            <ol class="tips" id="cam-tips-screen">
+              <li>Mets ta vignette en <b>grand</b> dans l'appli de visio.</li>
+              <li>Choisis l'écran de la visio quand le système le demande.</li>
+              <li>Ne bouge plus la fenêtre ; reste naturel, sans boire ni te lever.</li>
+            </ol>
+            <ol class="tips" id="cam-tips-cam" hidden>
+              <li>Ferme les applis qui utilisent la webcam.</li>
+              <li>Face à la caméra, mains posées, sans geste ample.</li>
+              <li>Termine dans la même position qu'au début : la boucle sera plus naturelle.</li>
+            </ol>
+            <button type="submit" class="btn primary" id="cam-go"><span class="rec-dot" aria-hidden="true"></span>Enregistrer</button>
+          </div>
+        </form>
+        <div class="grouped" id="cam-reuse" hidden>
+          <label class="r"><span class="k">Ou refaire une boucle<small>À partir d'un enregistrement déjà fait</small></span>
+            <select class="popup" id="cam-captures"></select></label>
+          <div class="r end"><button type="button" class="btn" id="cam-from">Refaire la boucle</button></div>
+        </div>
+        <div class="grouped progress" id="cam-progress" hidden>
+          <div class="r">
+            <ol class="steps" id="cam-steps" aria-label="Étapes">
+              <li data-step="record">Enregistrement</li><li data-step="detect">Vignette</li>
+              <li data-step="clean">Passage propre</li><li data-step="build">Boucle</li><li data-step="verify">Vérification</li>
+            </ol>
+          </div>
+          <div class="r cam-choose" id="cam-choose" hidden>
+            <p><b>Plusieurs vignettes trouvées.</b> Laquelle est la tienne ?</p>
+            <div class="cam-tiles" id="cam-tiles"></div>
+          </div>
+          <div class="r end">
+            <button type="button" class="btn" id="cam-finish" title="Garde ce qui est déjà enregistré et passe à la suite">Terminer l'enregistrement maintenant</button>
+            <button type="button" class="btn plain danger" id="cam-cancel">Annuler</button>
+          </div>
+          <div class="cam-log" id="cam-log" aria-live="polite"></div>
+        </div>
+        <p class="footnote"><span id="cam-backend"></span></p>
+      </div></div>
+    </section>
+
+    <!-- Documents donnés à l'IA -->
+    <section id="documents-view" class="view" hidden aria-labelledby="documents-title">
+      <header class="toolbar">
+        <button class="tb-icon side-toggle" aria-label="Afficher ou masquer la liste des réunions"><svg class="ic" aria-hidden="true"><use href="#i-sidebar"/></svg></button>
+        <div class="title"><h1 id="documents-title">Documents</h1><p>Des PDF et des textes, lus par l'IA</p></div>
+        <div class="tb-actions">
+          <button class="capsule" id="doc-import" aria-label="Importer un PDF" title="Importer un PDF (ou glisse-le sur la page)"><svg class="ic" aria-hidden="true"><use href="#i-import"/></svg><span>Importer un PDF…</span></button>
+        </div>
+      </header>
+      <div class="page"><div class="col">
+        <div class="callout warn" id="doc-confidential" role="status" hidden>
+          <span class="callout-ic" aria-hidden="true"><svg class="ic"><use href="#i-lock"/></svg></span>
+          <span class="callout-text"><b>Réunion confidentielle</b><span>Choisis une IA locale : sinon les documents partiraient en ligne.</span></span>
+        </div>
+        <div class="gtitle-row">
+          <h2 class="gtitle" id="doc-lib-title">Mes documents</h2>
+          <small class="gcount" id="doc-count"></small>
+        </div>
+        <div class="grouped" id="doc-list" aria-labelledby="doc-lib-title"></div>
+        <p class="footnote">Glisse un PDF sur cette page, ou « Importer un PDF… ». L'appli en garde une version texte : un PDF scanné (des images, sans texte) ne peut pas être lu. Les documents cochés servent aussi pendant les réunions.</p>
+
+        <div class="gtitle-row">
+          <h2 class="gtitle" id="doc-ask-title">Demander à l'IA</h2>
+          <button class="btn link" id="doc-new" hidden>Nouvelle conversation</button>
+        </div>
+        <div class="doc-chat" id="doc-chat" aria-live="polite"></div>
+        <form class="composer doc-composer" id="doc-form" aria-labelledby="doc-ask-title">
+          <textarea id="doc-question" rows="2" aria-label="Ta demande à l'IA" placeholder="« Fais l'exercice 2 », « corrige ma réponse à la 3 »… (Ctrl+Entrée)"></textarea>
+          <button type="submit" class="round send" id="doc-send" aria-label="Envoyer la demande"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></button>
+        </form>
+        <p class="hint" id="doc-ai"></p>
+      </div></div>
+    </section>
+
+    <!-- Réglages -->
+    <section id="settings-view" class="view" hidden aria-labelledby="settings-title">
+      <header class="toolbar">
+        <button class="tb-icon side-toggle" aria-label="Afficher ou masquer la liste des réunions"><svg class="ic" aria-hidden="true"><use href="#i-sidebar"/></svg></button>
+        <div class="title"><h1 id="settings-title">Réglages</h1><p>Enregistrés sur ta machine</p></div>
+      </header>
+      <div class="settings">
+        <nav class="panes" id="settings-nav" aria-label="Sections des réglages">
+          <button data-section="general" class="row" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg>Général</button>
+          <button data-section="son" class="row"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg>Son</button>
+          <button data-section="transcription" class="row"><svg class="ic" aria-hidden="true"><use href="#i-text"/></svg>Transcription</button>
+          <button data-section="ia" class="row"><svg class="ic" aria-hidden="true"><use href="#i-bubble"/></svg>IA</button>
+          <button data-section="partage" class="row"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>Partage</button>
+          <button data-section="aide" class="row"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg>Aide et diagnostic</button>
+        </nav>
+        <div class="page settings-body"><div class="col">
+          <section data-section="general" aria-labelledby="set-general">
+            <h2 class="pane-title" id="set-general">Général</h2>
+            <div class="grouped">
+              <label class="r"><span class="k">Ton prénom<small>L'IA sait que « Moi », c'est toi</small></span>
+                <input class="field" name="name" form="settings-form" placeholder="Ton prénom" autocomplete="given-name"></label>
+              <div class="r"><span class="k" id="theme-label">Apparence</span>
+                <span class="segmented" id="theme-pick" role="radiogroup" aria-labelledby="theme-label">
+                  <label><input type="radio" name="theme" value="light"><span>Clair</span></label>
+                  <label><input type="radio" name="theme" value="dark"><span>Sombre</span></label>
+                  <label><input type="radio" name="theme" value="system"><span>Auto</span></label>
+                </span></div>
+              <div class="r"><label class="k" for="zoom-pick">Taille du texte<small>Aussi au clavier : Ctrl + et Ctrl −</small></label>
+                <span class="row-end"><button type="button" class="btn link" id="zoom-reset">Taille normale</button>
+                <select class="popup" id="zoom-pick"></select></span></div>
+              <div class="r"><span class="k">Dossier des réunions<small class="mono" id="meetings-dir"></small></span></div>
+            </div>
+          </section>
+
+          <section data-section="son" aria-labelledby="set-son" hidden>
+            <h2 class="pane-title" id="set-son">Son</h2>
+            <p class="lead">« Eux » : le son de l'appel (ce que tu entends). « Moi » : ton micro. En automatique, l'appli suit la sortie et le micro qu'utilise l'appli de visio.</p>
+            <div class="grouped">
+              <label class="r"><span class="k">Son de l'appel<small>La sortie que tu entends</small></span>
+                <select class="popup" name="speaker" form="settings-form"><option value="">Automatique</option></select></label>
+              <label class="r"><span class="k">Ton micro</span>
+                <select class="popup" name="mic" form="settings-form"><option value="">Automatique</option></select></label>
+              <label class="r"><span class="k">Transcrire mon micro</span>
+                <input class="switch" type="checkbox" role="switch" name="mic_enabled" form="settings-form"></label>
+              <label class="r"><span class="k">Garder l'audio<small>Pour la retranscription haute qualité</small></span>
+                <input class="switch" type="checkbox" role="switch" name="save_audio" form="settings-form"></label>
+            </div>
+          </section>
+
+          <section data-section="transcription" aria-labelledby="set-tr" hidden>
+            <h2 class="pane-title" id="set-tr">Transcription</h2>
+            <div class="grouped">
+              <label class="r"><span class="k">Pendant l'appel<small>Pris en compte au prochain démarrage. Parakeet reconnaît la langue seul ; les mots à bien écrire servent aux modèles Whisper.</small></span>
+                <select class="popup" id="stt" name="stt_model" form="settings-form"></select></label>
+              <label class="r"><span class="k">Après l'appel<small>Retranscription haute qualité et nouvelle synthèse, en fond</small></span>
+                <input class="switch" type="checkbox" role="switch" name="hq" form="settings-form"></label>
+              <label class="r"><span class="k">Calcul de Whisper<small id="gpu-status" aria-live="polite">Recherche d'une carte graphique…</small></span>
+                <select class="popup" id="stt-device" name="stt_device" form="settings-form">
+                  <option value="auto">Automatique</option>
+                  <option value="gpu">Carte graphique</option>
+                  <option value="cpu">Processeur</option>
+                </select></label>
+            </div>
+            <p class="footnote">Une carte graphique dédiée (NVIDIA, AMD) rend la retranscription d'après l'appel bien plus rapide : une réunion d'une heure en une à deux minutes au lieu d'une demi-heure. « Automatique » ne s'en sert que sur secteur, pour ménager la batterie.</p>
+            <h3 class="gtitle">Voix de l'appel</h3>
+            <div class="grouped">
+              <label class="r"><span class="k">Distinguer les voix<small>« Eux 1 », « Eux 2 »… (expérimental)</small></span>
+                <input class="switch" type="checkbox" role="switch" name="voices" form="settings-form"></label>
+              <label class="r"><span class="k">Dès le direct<small>Moins sûr, affiné ensuite</small></span>
+                <input class="switch" type="checkbox" role="switch" name="voices_live" form="settings-form"></label>
+              <label class="r"><span class="k">Reconnaître les voix déjà nommées<small>Aux réunions suivantes</small></span>
+                <input class="switch" type="checkbox" role="switch" name="voices_remember" form="settings-form"></label>
+            </div>
+            <p class="footnote">Les empreintes vocales sont une donnée personnelle sensible : gardées sur ta machine seulement. Préviens les personnes concernées. <button class="btn link" id="voices-forget">Oublier toutes les voix</button></p>
+          </section>
+
+          <section data-section="ia" aria-labelledby="set-ia" hidden>
+            <h2 class="pane-title" id="set-ia">IA</h2>
+            <p class="lead">Elle répond à tes questions pendant la séance et écrit la synthèse. Une clé gratuite suffit ; les suivantes servent de relais quand un quota est atteint.</p>
+            <div class="grouped">
+              <label class="r"><span class="k">IA utilisée</span><select class="popup" id="llm"></select></label>
+            </div>
+            <h3 class="gtitle">Clés gratuites</h3>
+            <div class="grouped" id="keys-list"></div>
+            <div class="actions-row"><button class="btn primary" id="btn-keys-save">Enregistrer les clés</button></div>
+            <p class="footnote">Les clés restent sur ta machine, lisibles par toi seul. Les offres gratuites peuvent garder ce qu'on leur envoie : pour une séance sensible, active « Réunion confidentielle » avant de démarrer.</p>
+            <h3 class="gtitle">Pendant la séance</h3>
+            <div class="grouped">
+              <label class="r"><span class="k">Résumé toutes les 5 minutes<small>Pas avec l'IA locale (Ollama)</small></span>
+                <input class="switch" type="checkbox" role="switch" name="rolling" form="settings-form"></label>
+              <label class="r"><span class="k">Suggérer une réponse<small>Quand les autres te posent une question</small></span>
+                <input class="switch" type="checkbox" role="switch" id="auto-setting"></label>
+              <label class="r"><span class="k">Synthèse à la fin</span>
+                <input class="switch" type="checkbox" role="switch" name="recap" form="settings-form"></label>
+            </div>
+          </section>
+
+          <section data-section="partage" aria-labelledby="set-share" hidden>
+            <h2 class="pane-title" id="set-share">Partage</h2>
+            <p class="lead">« Partager avec l'équipe » (menu Partager d'une réunion) envoie la synthèse ici.</p>
+            <div class="grouped">
+              <label class="r"><span class="k">Vers</span>
+                <select class="popup" id="share-mode"><option value="">Désactivé</option>
+                  <option value="dossier">Un dossier partagé (Nextcloud, Drive, réseau…)</option>
+                  <option value="git">Un dépôt git (copie, commit, push)</option></select></label>
+              <label class="r"><span class="k">Chemin</span><input class="field" id="share-path" placeholder="~/Nextcloud/Réunions" autocomplete="off"></label>
+              <label class="r"><span class="k">Partager aussi la transcription<small>La parole de tous les participants</small></span>
+                <input class="switch" type="checkbox" role="switch" id="share-transcript"></label>
+            </div>
+            <div class="actions-row"><button class="btn primary" id="btn-share-save">Enregistrer le partage</button></div>
+            <p class="footnote">Sauvegarde : l'appli n'en fait pas. Inclus ton dossier de réunions dans la sauvegarde de ton ordinateur (disque externe, outil de sauvegarde).</p>
+          </section>
+
+          <section data-section="aide" aria-labelledby="set-help" hidden>
+            <h2 class="pane-title" id="set-help">Aide et diagnostic</h2>
+            <div class="grouped">
+              <div class="r"><span class="k">Accueil<small>Prénom, IA et test du son</small></span><button class="btn" id="welcome-again">Revoir l'accueil</button></div>
+              <div class="r"><span class="k">Diagnostic<small>Un fichier à envoyer à qui t'aide : aucune transcription, synthèse ni clé</small></span>
+                <button class="btn" id="diagnostic">Créer un diagnostic</button></div>
+              <div class="r"><span class="k">Version<small id="version"></small></span></div>
+            </div>
+            <h3 class="gtitle">Raccourcis clavier</h3>
+            <dl class="grouped shortcuts">
+              <div class="r"><dt><kbd>Alt+Q</kbd></dt><dd>Poser une question à l'IA</dd></div>
+              <div class="r"><dt><kbd>Alt+V</kbd></dt><dd>Question à la voix</dd></div>
+              <div class="r"><dt><kbd>Alt+N</kbd></dt><dd>Ajouter une note</dd></div>
+              <div class="r"><dt><kbd>Alt+F</kbd></dt><dd>Faire le point</dd></div>
+              <div class="r"><dt><kbd>Alt+P</kbd></dt><dd>Pause ou reprise</dd></div>
+              <div class="r"><dt><kbd>Alt+A</kbd></dt><dd>Je m'absente, je suis de retour (caméra)</dd></div>
+              <div class="r"><dt><kbd>Alt+H</kbd></dt><dd>Chercher dans mes réunions</dd></div>
+              <div class="r"><dt><kbd>Alt+C</kbd></dt><dd>Caméra</dd></div>
+              <div class="r"><dt><kbd>Alt+R</kbd></dt><dd>Réglages</dd></div>
+              <div class="r"><dt><kbd>Alt+S</kbd></dt><dd>Afficher ou masquer la liste des réunions</dd></div>
+              <div class="r"><dt><kbd>Ctrl +</kbd> <kbd>Ctrl −</kbd></dt><dd>Agrandir ou réduire le texte</dd></div>
+              <div class="r"><dt><kbd>Échap</kbd></dt><dd>Fermer un menu ou une fenêtre</dd></div>
+            </dl>
+          </section>
+        </div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Champs de la séance, répartis dans la page (attribut form="settings-form"). -->
+<form id="settings-form" hidden></form>
+
+<dialog id="welcome" class="sheet" aria-labelledby="welcome-title">
+  <h2 id="welcome-title">Bienvenue dans Meeting Companion</h2>
+  <p class="lead">Trois réglages et tu es prêt. Tu pourras les changer dans Réglages.</p>
+  <div class="grouped">
+    <label class="r"><span class="k">Ton prénom<small>Pour que l'IA sache qui est « Moi »</small></span>
+      <input class="field" id="w-name" placeholder="Ton prénom" autocomplete="given-name"></label>
+    <div class="r"><span class="k">IA<small id="w-ai-state"></small></span></div>
+    <label class="r" id="w-key" hidden><span class="k">Clé Gemini gratuite<small><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">L'obtenir</a> (2 minutes) ; elle reste sur ta machine</small></span>
+      <input class="field" id="w-gemini" type="password" autocomplete="off" placeholder="Colle ta clé"></label>
+    <label class="r"><span class="k">Son de l'appel</span><select class="popup" id="w-speaker"></select></label>
+    <label class="r"><span class="k">Ton micro</span><select class="popup" id="w-mic"></select></label>
+    <div class="r"><span class="k">Tester le son<small>3 secondes : parle, et lance une vidéo pour le son de l'appel. Rien n'est enregistré.</small></span>
+      <button type="button" class="btn" id="w-test">Tester</button></div>
+  </div>
+  <div class="test-result" id="w-test-result" role="status"></div>
+  <p class="consent">Avant chaque appel, <b>préviens les autres participants</b> que tu le transcris.</p>
+  <div class="dialog-actions">
+    <button type="button" class="btn" id="w-later">Plus tard</button>
+    <button type="button" class="btn primary" id="w-done">Commencer</button>
+  </div>
+</dialog>
+
+<dialog id="cam-preview" class="sheet wide" aria-labelledby="cam-preview-title">
+  <div class="dialog-head"><h2 id="cam-preview-title">Aperçu</h2>
+    <button class="tb-icon" id="cam-preview-close" aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <video id="cam-video" muted loop playsinline></video>
+  <p class="footnote" id="cam-preview-note">Vue comme dans ton aperçu de visio (en miroir). Les autres te voient à l'endroit.</p>
+</dialog>
+
+<dialog id="doc-text" class="sheet wide" aria-labelledby="doc-text-title">
+  <div class="dialog-head"><h2 id="doc-text-title">Texte du document</h2>
+    <button class="tb-icon" id="doc-text-close" aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <pre class="doc-text-body" id="doc-text-body"></pre>
+  <div class="dialog-actions"><button class="btn" id="doc-text-copy">Copier</button><button class="btn" id="doc-text-save">Enregistrer en .txt…</button></div>
+</dialog>
+
+<dialog id="askbox" class="alert" aria-labelledby="askbox-title" aria-describedby="askbox-text">
+  <form method="dialog">
+    <h2 id="askbox-title"></h2>
+    <p id="askbox-text"></p>
+    <input class="field" id="askbox-input" autocomplete="off" aria-labelledby="askbox-title" hidden>
+    <div class="dialog-actions">
+      <button type="button" class="btn" id="askbox-no">Annuler</button>
+      <button class="btn primary" id="askbox-yes" value="yes">Confirmer</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<script src="/static/markdown.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/camera.js"></script>
+<script src="/static/documents.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Enregistrements audio et vidéo : lourds et personnels, jamais dans le dépôt.
+*.ogg
+*.wav
+*.mp4
+*.mkv
+*.webm
+# Compilation et schémas générés par tauri-build.
+rust/target/
+rust/app/gen/
